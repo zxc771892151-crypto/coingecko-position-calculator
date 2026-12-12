@@ -64,6 +64,8 @@ All calls are made directly from the browser to CoinGecko's **free public endpoi
 
 ## How Solana is used
 
+This is a new project built during the Long Tail hackathon (December 2026). Solana use is via Solana onchain data: raw Solana mint addresses are resolved through CoinGecko Onchain (`/onchain/networks/solana/tokens/{address}`, Solana network), and every example token and market is a Solana-ecosystem token.
+
 - Every example token is a Solana-ecosystem token; prices are Solana-market prices.
 - The calculator models Solana perpetual-style position sizing: margin × leverage, with a maintenance-margin liquidation model.
 - Token addresses are Solana mint addresses (base58, 32–44 characters), e.g. wrapped SOL `So11111111111111111111111111111111111111112`.
@@ -75,8 +77,10 @@ All calls are made directly from the browser to CoinGecko's **free public endpoi
 coingecko-position-calculator/
 ├── index.html        # the whole app (HTML + CSS + JS, single file)
 ├── README.md         # this file
-├── .env.example      # empty placeholder — this project needs no key
-└── SCREENSHOTS.md    # what to capture for the submission (no browser in this VM)
+├── .env.example      # comment-only placeholder — this project needs no key
+├── DEMO_SCRIPT.md / DEMO_VOICEOVER.md  # ≤3 min demo video script
+├── SCREENSHOTS.md    # screenshot capture procedure
+└── screenshots/      # 4 submission screenshots
 ```
 
 ## .env
@@ -103,6 +107,11 @@ Captured 2026-12-10 with live CoinGecko prices (SOL $60.73 at capture time) in `
 
 See `SCREENSHOTS.md` for the capture procedure (headless Chromium, 1280×900).
 
+![Dashboard with live CoinGecko prices](screenshots/screenshot-1-dashboard.png)
+![Position calculation result](screenshots/screenshot-2-calculation.png)
+![Risk score panel](screenshots/screenshot-3-risk-score.png)
+![Market table](screenshots/screenshot-4-market-table.png)
+
 ## Deployment
 
 Pure static site — one HTML file, no build step, no server, no environment variable. Any static host works.
@@ -128,12 +137,14 @@ Pure static site — one HTML file, no build step, no server, no environment var
 3. Branch: `main`, folder: `/ (root)`. Save.
 4. Wait ~1 minute. The live URL is `https://<username>.github.io/coingecko-position-calculator/`.
 
-> Deployment was prepared but **not executed** in this VM: all three platforms require a login, and no account was created or used here. The steps above were checked against this project's actual structure (single static `index.html`, no build, no secrets) and are ready to run as-is once the GitHub account is restored.
+> **Live demo (deployed 2026-12-12 via GitHub Pages):** https://zxc771892151-crypto.github.io/coingecko-position-calculator/
+>
+> **Public repo:** https://github.com/zxc771892151-crypto/coingecko-position-calculator
 
 ## Submission checklist (Superteam Earn, Trading track)
 
-- [ ] Public GitHub repo — account restored 2026-12-12; repo name will be `coingecko-position-calculator`
-- [ ] Live demo link — via one of the deployment options above
+- [x] Public GitHub repo — https://github.com/zxc771892151-crypto/coingecko-position-calculator
+- [x] Live demo link — https://zxc771892151-crypto.github.io/coingecko-position-calculator/
 - [ ] Demo video (≤ 3 min) — script ready (`DEMO_SCRIPT.md`), still to record
 - [x] 4 screenshots — in `screenshots/` (see above)
 - [x] README with setup steps, “How CoinGecko API is used”, “How Solana is used”, `.env.example` with no real key
@@ -149,3 +160,7 @@ Pure static site — one HTML file, no build step, no server, no environment var
 ## Disclaimer
 
 Educational / hackathon demo only. Not financial advice. Verify every number against your exchange before trading.
+
+## Attribution
+
+Price and market data: [Powered by CoinGecko](https://www.coingecko.com/en/api). CoinGecko attribution is shown in the app UI wherever data is displayed.
