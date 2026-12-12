@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solana Position Calculator & Risk Dashboard — CoinGecko Long Tail Hackathon</title>
+<style>
+:root{--bg:#0b1220;--card:#111c33;--card2:#0f1a2e;--text:#e8eefc;--muted:#93a4c3;--accent:#14f195;--accent2:#9945ff;--warn:#f5b301;--danger:#ff5a5a;--border:#24365a}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+a{color:#7dd3fc}.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+h1{font-size:28px;margin:0 0 8px;line-height:1.25}h1 span{color:var(--accent)}
+.sub{color:var(--muted);max-width:680px;line-height:1.6;margin:0}
+.badge{display:inline-block;padding:4px 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--muted);margin:2px 4px 2px 0}
+.badge b{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.card h2{font-size:17px;margin:0 0 12px}.card h3{font-size:14px;margin:18px 0 8px;color:#cfe0ff}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:#0a1426;color:var(--text);font-size:15px}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--accent),#00c2a8);color:#04140d;font-weight:800;font-size:16px;cursor:pointer;margin-top:16px}
+.btn2{width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);cursor:pointer;margin-top:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.kpi .k{font-size:12px;color:var(--muted)}.kpi .v{font-size:20px;font-weight:800;margin-top:4px}.kpi .s{font-size:12px;color:var(--muted);margin-top:3px}
+.pos{color:var(--accent)}.neg{color:var(--danger)}
+.price{font-size:32px;font-weight:900}.change{font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid #1d2f52;text-align:left}th{color:var(--muted);font-weight:500}
+.note{font-size:12.5px;color:var(--muted);line-height:1.7;background:#0a1426;border:1px dashed #2a3d66;border-radius:10px;padding:12px;margin-top:14px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.low{background:#123f2a;color:#4ade80}.pill.med{background:#4a3800;color:#facc15}.pill.high{background:#4a1212;color:#f87171}
+.tokenlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tokenlist button{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:#0a1426;color:var(--text);cursor:pointer}
+.tokenlist button.active{border-color:var(--accent);color:var(--accent)}
+footer{color:var(--muted);font-size:12px;line-height:1.7;margin-top:20px}
+code{background:#0a1426;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<h1>Solana 仓位计算器<br><span>Position Calculator &amp; Risk Dashboard</span></h1>
+<p class="sub">为 CoinGecko × Superteam Earn “Long Tail: Trading &amp; Financial Markets with CoinGecko Data” 赛道做的原型。实时价来自 CoinGecko 免费公开 API，不用注册、不用 API Key；断网或被限流时自动切示例数据并明确标注。</p>
+<div style="margin-top:10px">
+<span class="badge">Track: <b>Trading &amp; Financial Markets</b></span>
+<span class="badge">Data: <b>CoinGecko API</b></span>
+<span class="badge">Chain: <b>Solana</b></span>
+<span class="badge">Stack: <b>纯前端静态页</b></span>
+</div>
+</div>
+<div class="card" style="min-width:260px">
+<div style="font-size:12px;color:var(--muted)">当前标的 / Current token</div>
+<div class="price" id="livePrice">—</div>
+<div class="change" id="liveChange">加载中…</div>
+<div style="font-size:12px;color:var(--muted);margin-top:8px" id="liveMeta">—</div>
+<button class="btn2" onclick="refreshPrice()">刷新实时价 ↻</button>
+<div style="font-size:11px;color:var(--muted);margin-top:8px" id="dataSource">数据源：—</div>
+</div>
+</header>
+
+<div class="grid">
+<!-- LEFT: INPUT -->
+<section class="card">
+<h2>① 选币 &amp; 输入参数</h2>
+<label>快捷选择（CoinGecko 主流 Solana 代币）</label>
+<div class="tokenlist" id="tokenList">
+<button data-id="solana" data-symbol="SOL" class="active">SOL</button>
+<button data-id="bonk" data-symbol="BONK">BONK</button>
+<button data-id="jupiter-exchange-solana" data-symbol="JUP">JUP</button>
+<button data-id="raydium" data-symbol="RAY">RAY</button>
+<button data-id="pyth-network" data-symbol="PYTH">PYTH</button>
+</div>
+<label>或输入任意 Solana 代币：CoinGecko ID（如 solana）或 Solana 合约地址（mint address）</label>
+<input id="tokenInput" placeholder="例如：solana / BONK / So11111111111111111111111111111111111111112">
+<div style="font-size:12px;color:var(--muted);margin-top:6px">提示：输入代号会先查 CoinGecko 列表；输入 32–44 位地址会调 CoinGecko Onchain 端点查价。查不到时显示提示，不会编造价格。</div>
+
+<label>方向 / Direction</label>
+<select id="side"><option value="long">做多 Long</option><option value="short">做空 Short</option></select>
+
+<div class="row">
+<div><label>本金（保证金，USDT）</label><input id="principal" type="number" value="1000" min="1" step="any"></div>
+<div><label>杠杆（倍）</label><input id="leverage" type="number" value="5" min="1" max="100" step="any"></div>
+</div>
+<div class="row">
+<div><label>入场价（USDT）</label><input id="entry" type="number" value="" step="any" placeholder="点“用实时价”填入"></div>
+<div><label>手续费率（单边，默认 0.05%）</label><input id="feeRate" type="number" value="0.0005" step="any"></div>
+</div>
+<div class="row">
+<div><label>止损价（USDT）</label><input id="stopLoss" type="number" value="" step="any"></div>
+<div><label>止盈价（USDT）</label><input id="takeProfit" type="number" value="" step="any"></div>
+</div>
+<button class="btn2" onclick="useLivePrice()">用实时价作为入场价</button>
+<button class="btn" onclick="calculate()">计算仓位 &amp; 风险 →</button>
+<div class="note"><b>计算假设（已在页面明示）：</b>逐仓、维持保证金率 0.5%、不计资金费率；强平价为近似值，真实强平价以交易所为准。手续费按开仓+平仓双边、滑点按 0.1% 估算，仅作提示。</div>
+</section>
+
+<!-- RIGHT: RESULTS -->
+<section class="card">
+<h2>② 计算结果</h2>
+<div class="kpis">
+<div class="kpi"><div class="k">仓位名义价值</div><div class="v" id="rNotional">—</div><div class="s" id="rNotionalSub">本金 × 杠杆</div></div>
+<div class="kpi"><div class="k">仓位大小（币数）</div><div class="v" id="rSize">—</div><div class="s" id="rSizeSub">名义价值 ÷ 入场价</div></div>
+<div class="kpi"><div class="k">强平价（近似）</div><div class="v" id="rLiq" style="color:#ff8a8a">—</div><div class="s">维持保证金 0.5%</div></div>
+<div class="kpi"><div class="k">风险收益比 R:R</div><div class="v" id="rRR">—</div><div class="s" id="rRRSub">止盈收益 ÷ 止损亏损</div></div>
+</div>
+<h3>潜在盈亏</h3>
+<table>
+<tr><th>情景</th><th>价格</th><th>盈亏（USDT）</th><th>相对本金</th></tr>
+<tr><td>止损出场</td><td id="tSLPrice">—</td><td id="tSLPnl" class="neg">—</td><td id="tSLPct">—</td></tr>
+<tr><td>止盈出场</td><td id="tTPPrice">—</td><td id="tTPPnl" class="pos">—</td><td id="tTPPct">—</td></tr>
+<tr><td>手续费（双边，估算）</td><td>—</td><td id="tFee">—</td><td>—</td></tr>
+<tr><td>滑点 0.1%（估算）</td><td>—</td><td id="tSlip">—</td><td>—</td></tr>
+</table>
+<h3>风险评分</h3>
+<div style="font-size:14px;line-height:1.8">综合评分：<b id="riskScore">—</b> <span id="riskPill"></span></div>
+<div style="font-size:13px;color:var(--muted);line-height:1.7" id="riskDetail">先输入参数并点击计算。评分依据：杠杆倍数、止损距离（本金亏损占比）、24h 涨跌幅绝对值、24h 成交量 / 市值（流动性）。分数越高风险越高，不构成投资建议。</div>
+<div class="note" id="warnings">⚠️ 提示：杠杆越高，强平价越接近入场价；仓位名义价值越大，滑点和手续费对收益的侵蚀越明显。先设止损，再开仓。</div>
+</section>
+</div>
+
+<section class="card" style="margin-top:16px">
+<h2>③ 示例：五个主流币，一眼看懂</h2>
+<table>
+<tr><th>代币</th><th>实时价（USD）</th><th>24h 涨跌</th><th>24h 成交量</th><th>市值</th></tr>
+<tbody id="marketTable"><tr><td colspan="5">加载中…</td></tr></tbody>
+</table>
+<div class="note">数据来源：CoinGecko <code>/simple/price</code> 与 <code>/coins/markets</code> 免费端点。页面每 60 秒自动刷新一次，也可点右上角“刷新实时价”。若 API 返回 429 / 网络失败，页面会显示“示例数据（离线演示）”，数字不代表实时行情。</div>
+</section>
+
+<footer>
+<p><b>How CoinGecko API is used:</b> <code>simple/price</code> for live price + 24h change/volume/market-cap of SOL / BONK / JUP / RAY / PYTH; <code>coins/markets</code> for the comparison table; <code>onchain/networks/solana/tokens/{address}</code> for a raw mint address (verified 2026-12-10, returns data without a key for Wrapped SOL), with DexScreener as a labelled fallback if it fails. No API key is used anywhere.</p>
+<p><b>How Solana is used:</b> all example tokens are Solana-ecosystem tokens; the calculator is built for Solana perpetual-style position sizing (margin × leverage, liquidation with a 0.5% maintenance margin). Token addresses are Solana mint addresses (base58, 32–44 chars).</p>
+<p>免责声明：本原型仅用于黑客松演示与教育，不构成投资建议。强平价为简化模型近似值，实际以交易所规则为准。</p>
+</footer>
+</div>
+
+<script>
+const SAMPLE = {
+  // Offline fallback snapshot — live CoinGecko values checked 2026-12-09 19:02 UTC.
+  // Used ONLY when the free API is unreachable / rate-limited, and the UI labels it as sample data.
+  solana:{symbol:'SOL',price:62.15,change24h:2.43,vol:3264639512,mcap:36944518800},
+  bonk:{symbol:'BONK',price:0.00000191,change24h:0.11,vol:16355665,mcap:167848486},
+  'jupiter-exchange-solana':{symbol:'JUP',price:0.2025,change24h:1.40,vol:37271130,mcap:672162561},
+  raydium:{symbol:'RAY',price:1.19,change24h:-0.94,vol:15330918,mcap:322613895},
+  'pyth-network':{symbol:'PYTH',price:0.0410,change24h:-0.33,vol:11365018,mcap:323921495}
+};
+let currentId='solana', currentSymbol='SOL', currentData=null, isSample=false;
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=> n==null||!isFinite(n)?'—':Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPrice=p=> p==null?'—': p<0.01? '$'+Number(p).toFixed(7) : p<1? '$'+Number(p).toFixed(4) : '$'+fmt(p,2);
+const fmtMoney=n=> n==null?'—': (n<0?'-$':'$')+fmt(Math.abs(n),2);
+const fmtCompact=n=> n==null?'—': n>=1e9?'$'+(n/1e9).toFixed(2)+'B': n>=1e6?'$'+(n/1e6).toFixed(1)+'M':'$'+fmt(n,0);
+
+async function fetchJSON(url){
+  const r=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function loadMarkets(){
+  try{
+    const ids=['solana','bonk','jupiter-exchange-solana','raydium','pyth-network'].join(',');
+    const data=await fetchJSON(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&price_change_percentage=24h`);
+    const map={}; data.forEach(c=>{map[c.id]={symbol:c.symbol.toUpperCase(),price:c.current_price,change24h:c.price_change_percentage_24h,vol:c.total_volume,mcap:c.market_cap}});
+    currentData=map[currentId]||map.solana; isSample=false;
+    renderMarketTable(map); renderLive();
+  }catch(e){ isSample=true; currentData=SAMPLE[currentId]; renderMarketTable(SAMPLE); renderLive(); }
+}
+function renderMarketTable(map){
+  const rows=Object.keys(SAMPLE).map(id=>{
+    const d=map[id]||SAMPLE[id];
+    const ch=d.change24h==null?'—':(d.change24h>=0?'+':'')+d.change24h.toFixed(2)+'%';
+    return `<tr><td><b>${d.symbol}</b></td><td>${fmtPrice(d.price)}</td><td class="${d.change24h>=0?'pos':'neg'}">${ch}</td><td>${fmtCompact(d.vol)}</td><td>${fmtCompact(d.mcap)}</td></tr>`;
+  }).join('');
+  $('marketTable').innerHTML=rows;
+}
+function renderLive(){
+  const d=currentData; if(!d) return;
+  $('livePrice').textContent=fmtPrice(d.price);
+  const ch=d.change24h==null?'—':(d.change24h>=0?'▲ +':'▼ ')+d.change24h.toFixed(2)+'% (24h)';
+  $('liveChange').textContent=ch; $('liveChange').className='change '+(d.change24h>=0?'pos':'neg');
+  $('liveMeta').textContent=`${currentSymbol} · 24h量 ${fmtCompact(d.vol)} · 市值 ${fmtCompact(d.mcap)}`;
+  $('dataSource').textContent=isSample?'数据源：示例数据（离线演示，CoinGecko API 不可用时）':'数据源：CoinGecko 免费公开 API（实时）';
+  if(!$('entry').value && d.price) $('entry').value=d.price;
+}
+async function refreshPrice(){
+  const input=$('tokenInput').value.trim();
+  if(input){ await resolveToken(input); return; }
+  $('liveChange').textContent='刷新中…'; await loadMarkets();
+}
+async function resolveToken(input){
+  const v=input.trim();
+  // Solana mint address: base58, 32-44 chars
+  if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)){
+    // Try CoinGecko Onchain first (verified 2026-12-10: returns data for Wrapped SOL without a key);
+    // fall back to DexScreener only if CoinGecko fails, and label the source.
+    try{
+      const j=await fetchJSON(`https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/${v}`);
+      const a=j.data?.attributes; if(!a||!a.price_usd) throw new Error('no price');
+      currentId='custom'; currentSymbol=(a.symbol||'TOKEN').toUpperCase();
+      currentData={symbol:currentSymbol,price:parseFloat(a.price_usd),change24h:parseFloat(a.price_change_percentage?.h24)||null,vol:parseFloat(a.volume_usd?.h24)||null,mcap:parseFloat(a.fdv_usd)||null};
+      isSample=false; renderLive();
+      $('dataSource').textContent='数据源：CoinGecko Onchain（合约地址查询）';
+      alert(`已查到 ${currentSymbol}，实时价 ${fmtPrice(currentData.price)}（CoinGecko Onchain）`);
+      return;
+    }catch(e){ /* fall through to DexScreener */ }
+    try{
+      const j=await fetchJSON(`https://api.dexscreener.com/latest/dex/tokens/${v}`);
+      const pair=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
+      if(!pair||!pair.priceUsd) throw new Error('no price');
+      currentId='custom'; currentSymbol=(pair.baseToken?.symbol||'TOKEN').toUpperCase();
+      currentData={symbol:currentSymbol,price:parseFloat(pair.priceUsd),change24h:parseFloat(pair.priceChange?.h24)||null,vol:parseFloat(pair.volume?.h24)||null,mcap:parseFloat(pair.fdv)||null};
+      isSample=false; renderLive();
+      $('dataSource').textContent='数据源：DexScreener（备用，仅用于合约地址查询；主数据源仍为 CoinGecko）';
+      alert(`已查到 ${currentSymbol}，实时价 ${fmtPrice(currentData.price)}（DexScreener 备用源）`);
+    }catch(e){ alert('这个合约地址查不到价格，请检查地址，或先用上方快捷币种。'); }
+    return;
+  }
+  // CoinGecko id or symbol
+  const q=v.toLowerCase();
+  const known=Object.keys(SAMPLE).find(k=>k===q||SAMPLE[k].symbol.toLowerCase()===q);
+  if(known){ selectToken(known, SAMPLE[known].symbol); return; }
+  try{
+    const j=await fetchJSON(`https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(v)}`);
+    const coin=(j.coins||[])[0]; if(!coin) throw new Error('not found');
+    const p=await fetchJSON(`https://api.coingecko.com/api/v3/simple/price?ids=${coin.id}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`);
+    const d=p[coin.id]; if(!d||!d.usd) throw new Error('no price');
+    currentId=coin.id; currentSymbol=coin.symbol.toUpperCase();
+    currentData={symbol:currentSymbol,price:d.usd,change24h:d.usd_24h_change,vol:d.usd_24h_vol,mcap:d.usd_market_cap};
+    isSample=false; renderLive(); alert(`已查到 ${currentSymbol} (${coin.id})，实时价 ${fmtPrice(d.usd)}`);
+  }catch(e){ alert('查不到这个代币，请用 CoinGecko ID（如 solana）或 Solana 合约地址重试。'); }
+}
+function selectToken(id,sym){
+  currentId=id; currentSymbol=sym; $('tokenInput').value='';
+  document.querySelectorAll('#tokenList button').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+  currentData=null; loadMarkets();
+}
+document.querySelectorAll('#tokenList button').forEach(b=>b.addEventListener('click',()=>selectToken(b.dataset.id,b.dataset.symbol)));
+function useLivePrice(){ if(currentData&&currentData.price){ $('entry').value=currentData.price; calculate(); } }
+function calculate(){
+  const principal=parseFloat($('principal').value), lev=parseFloat($('leverage').value),
+    entry=parseFloat($('entry').value), sl=parseFloat($('stopLoss').value), tp=parseFloat($('takeProfit').value),
+    feeRate=parseFloat($('feeRate').value)||0.0005, side=$('side').value;
+  if(!principal||principal<=0||!lev||lev<1||!entry||entry<=0){ alert('请先填写本金、杠杆、入场价（本金>0，杠杆≥1，入场价>0）。'); return; }
+  const notional=principal*lev, size=notional/entry;
+  const maint=0.005;
+  // 1x = no leverage, no liquidation in practice; formula would give entry*0.005, which is misleading, so treat as none.
+  const liq= lev<=1 ? 0 : (side==='long' ? entry*(1-1/lev+maint) : entry*(1+1/lev-maint));
+  const dir= side==='long'?1:-1;
+  const slPnl= sl? size*dir*(sl-entry):null;
+  const tpPnl= tp? size*dir*(tp-entry):null;
+  const fee=notional*feeRate*2, slip=notional*0.001;
+  $('rNotional').textContent=fmtMoney(notional);
+  $('rSize').textContent=fmt(size, size<1?4:2)+' '+currentSymbol;
+  $('rSizeSub').textContent=`名义价值 ÷ 入场价 ${fmtPrice(entry)}`;
+  $('rLiq').textContent= lev<=1 ? '无强平（1x）' : fmtPrice(liq);
+  $('tSLPrice').textContent=sl?fmtPrice(sl):'—'; $('tSLPnl').textContent=slPnl==null?'—':fmtMoney(slPnl); $('tSLPct').textContent=slPnl==null?'—':(slPnl/principal*100).toFixed(1)+'%';
+  $('tTPPrice').textContent=tp?fmtPrice(tp):'—'; $('tTPPnl').textContent=tpPnl==null?'—':fmtMoney(tpPnl); $('tTPPct').textContent=tpPnl==null?'—':(tpPnl/principal*100).toFixed(1)+'%';
+  $('tFee').textContent='-'+fmtMoney(fee); $('tSlip').textContent='-'+fmtMoney(slip);
+  let rr='—';
+  if(slPnl!=null&&tpPnl!=null&&slPnl!==0){ rr=(Math.abs(tpPnl)/Math.abs(slPnl)).toFixed(2)+' : 1'; }
+  $('rRR').textContent=rr; $('rRRSub').textContent= rr==='—'?'需同时填止损和止盈':'止盈收益 ÷ 止损亏损';
+  // Risk score 0-100
+  let score=0, reasons=[];
+  score+=Math.min(30, (lev-1)*3); if(lev>=10) reasons.push(`杠杆 ${lev}x 较高`);
+  if(slPnl!=null){ const lossPct=Math.abs(slPnl)/principal*100; score+=Math.min(30, lossPct*1.2); reasons.push(`止损亏损占本金 ${lossPct.toFixed(1)}%`); }
+  if(currentData&&currentData.change24h!=null){ const v=Math.abs(currentData.change24h); score+=Math.min(20, v*2); if(v>=5) reasons.push(`24h 波动 ${currentData.change24h.toFixed(1)}%，波动较大`); }
+  if(currentData&&currentData.vol!=null&&currentData.mcap){ const ratio=currentData.vol/currentData.mcap; score+= ratio<0.05?15: ratio<0.15?8:3; if(ratio<0.05) reasons.push('24h 成交量 / 市值偏低，流动性需注意'); }
+  score=Math.round(Math.min(100,score));
+  const level= score<35?['低风险','low']: score<65?['中等风险','med']:['高风险','high'];
+  $('riskScore').textContent=score+' / 100';
+  $('riskPill').innerHTML=`<span class="pill ${level[1]}">${level[0]}</span>`;
+  $('riskDetail').textContent='依据：'+(reasons.length?reasons.join('；')+'。':'杠杆与止损距离在合理范围。')+' 评分越高风险越高，仅作提示，不构成投资建议。';
+  const warns=[];
+  if(lev>=10) warns.push('杠杆 ≥10x，强平价非常接近入场价，小幅波动即可能爆仓。');
+  if(slPnl!=null&&Math.abs(slPnl)/principal>0.2) warns.push('止损亏损超过本金 20%，建议缩小仓位或收紧止损。');
+  if(rr!=='—'&&parseFloat(rr)<1) warns.push('风险收益比 < 1:1，止盈收益小于止损亏损，长期期望为负，需重新定价。');
+  if(fee+slip>0&&tpPnl!=null&&tpPnl>0&&(fee+slip)/tpPnl>0.2) warns.push('手续费+滑点占止盈收益 20% 以上，频繁交易会明显侵蚀利润。');
+  $('warnings').textContent='⚠️ '+(warns.length?warns.join(' ') : '当前参数下没有触发高风险提示，但仍需先设止损再开仓。');
+}
+loadMarkets();
+setInterval(()=>{ if(!document.hidden) loadMarkets(); }, 60000);
+</script>
+</body>
+</html>
